@@ -2134,7 +2134,10 @@ export class ContainerExecutorService implements OnModuleInit, OnModuleDestroy {
       [
         '/bin/sh',
         '-c',
-        `if [ -e ${source} ]; then tar cf ${archive} --exclude=${this.escapeShellArg(ContainerExecutorService.ARTIFACT_ARCHIVE_NAME)} -C ${source} . && wc -c < ${archive}; else echo 0; fi`,
+        // GNU tar konczy kodem 1, gdy plik zmienil sie w trakcie czytania (np. trace.zip
+        // dopisywany po nieudanym tescie). Wtedy pakujemy jeszcze raz po 2 s i akceptujemy kod 1,
+        // zamiast tracic caly raport.
+        `if [ -e ${source} ]; then pack() { tar cf ${archive} --exclude=${this.escapeShellArg(ContainerExecutorService.ARTIFACT_ARCHIVE_NAME)} -C ${source} . ; }; pack; rc=$?; if [ $rc -eq 1 ]; then sleep 2; pack; rc=$?; fi; if [ $rc -le 1 ]; then wc -c < ${archive}; else exit $rc; fi; else echo 0; fi`,
       ],
       `artifact packing in pod ${podName}`,
     );

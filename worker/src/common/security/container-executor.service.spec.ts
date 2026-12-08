@@ -432,6 +432,28 @@ describe('ContainerExecutorService', () => {
       );
     });
 
+    it('packs again and accepts tar exit 1 when a file changed while reading', async () => {
+      const commands: string[] = [];
+      (service as any).execClient = {
+        exec: jest.fn(
+          async (_ns: string, _pod: string, _c: string, cmd: string[], out: Writable) => {
+            commands.push(cmd[2]);
+            if (cmd[2].includes('tar cf')) out.write('0\n');
+            return Object.assign(new EventEmitter(), { readyState: 3, close: jest.fn() });
+          },
+        ),
+      };
+      await (service as any).capturePodTarStream(
+        'execution-pod',
+        '/tmp/supercheck/run-test/report',
+        '/tmp/supercheck/run-test',
+      );
+      const script = commands.find((c) => c.includes('tar cf'))!;
+      expect(script).toContain('if [ $rc -eq 1 ]; then sleep 2; pack; rc=$?; fi');
+      expect(script).toContain('if [ $rc -le 1 ]; then wc -c <');
+      expect(script).not.toContain('. && wc -c');
+    });
+
     it('copies the artifact archive in chunks and re-reads a short chunk', async () => {
       const chunkBytes = 4 * 1024 * 1024;
       const archive = Buffer.alloc(chunkBytes + 1000, 7);
