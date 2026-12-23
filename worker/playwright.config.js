@@ -101,10 +101,10 @@ module.exports = defineConfig({
   },
 
   /* Suite timeout: max time for ALL tests combined to complete */
-  // 5 minutes total. A limited (trial) run sets PLAYWRIGHT_GLOBAL_TIMEOUT_MS to the time it reserved.
+  // 10 minutes total (important.is: 5 minutes left no margin for shop checkout paths). A limited (trial) run sets PLAYWRIGHT_GLOBAL_TIMEOUT_MS to the time it reserved.
   globalTimeout: (() => {
     const reserved = Number.parseInt(process.env.PLAYWRIGHT_GLOBAL_TIMEOUT_MS || '', 10);
-    return Number.isSafeInteger(reserved) && reserved >= 1000 ? Math.min(reserved, 300000) : 300000;
+    return Number.isSafeInteger(reserved) && reserved >= 1000 ? Math.min(reserved, 600000) : 600000;
   })(),
 
   /* Optimized settings for Supercheck execution environment */
